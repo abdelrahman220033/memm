@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dedicated to Menna</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #09020a;
+      --bg-radial: #23061d;
+      --pink-primary: #ff4d94;
+      --pink-soft: #ff9ec7;
+      --rose-gold: #ffd1e3;
+      --glass-bg: rgba(24, 6, 22, 0.58);
+      --glass-border: rgba(255, 130, 185, 0.28);
+      --text-main: #fff5f9;
+      --text-muted: #e5b8cc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, var(--bg-radial) 0%, var(--bg-deep) 75%);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    /* 3D Canvas */
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+    }
+    #scene-container:active {
+      cursor: grabbing;
+    }
+
+    /* Intro Screen */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 40%, rgba(58, 10, 42, 0.94) 0%, rgba(12, 2, 13, 0.98) 78%);
+      backdrop-filter: blur(14px);
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.1s;
+    }
+
+    #intro-screen.hidden-intro {
+      opacity: 0;
+      transform: scale(1.06);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-hearts-bg {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .floating-spark {
+      position: absolute;
+      bottom: -30px;
+      color: rgba(255, 110, 175, 0.45);
+      animation: floatUp linear infinite;
+      filter: drop-shadow(0 0 8px rgba(255, 77, 148, 0.55));
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(0.7) rotate(0deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.85;
+      }
+      85% {
+        opacity: 0.6;
+      }
+      100% {
+        transform: translateY(-105vh) scale(1.25) rotate(18deg);
+        opacity: 0;
+      }
+    }
+
+    .intro-card {
+      position: relative;
+      z-index: 2;
+      max-width: 640px;
+      width: 100%;
+      padding: 42px 30px;
+      border-radius: 28px;
+      background: linear-gradient(155deg, rgba(48, 12, 40, 0.72), rgba(18, 4, 18, 0.82));
+      border: 1px solid rgba(255, 135, 190, 0.35);
+      box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.65),
+        0 0 60px rgba(255, 77, 148, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      animation: cardFadeIn 1s ease-out;
+    }
+
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(22px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .intro-emblem {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(255, 77, 148, 0.32), rgba(255, 77, 148, 0.06));
+      border: 1px solid rgba(255, 150, 200, 0.45);
+      box-shadow: 0 0 32px rgba(255, 77, 148, 0.45);
+      animation: pulseHeart 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseHeart {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 26px rgba(255, 77, 148, 0.4); }
+      50% { transform: scale(1.08); box-shadow: 0 0 44px rgba(255, 77, 148, 0.75); }
+    }
+
+    .intro-subtitle {
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--pink-soft);
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .intro-dedication {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.9rem, 4.8vw, 2.9rem);
+      font-weight: 700;
+      line-height: 1.28;
+      color: #ffffff;
+      text-shadow:
+        0 0 24px rgba(255, 92, 162, 0.65),
+        0 2px 10px rgba(0, 0, 0, 0.5);
+      margin-bottom: 18px;
+    }
+
+    .intro-desc {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      margin-bottom: 30px;
+    }
+
+    .enter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 175, 210, 0.55);
+      background: linear-gradient(135deg, #ff3d8b 0%, #c81d77 100%);
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(255, 61, 139, 0.45);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    .enter-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 38px rgba(255, 61, 139, 0.68);
+      filter: brightness(1.08);
+    }
+
+    .enter-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Main HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      opacity: 0;
+      transition: opacity 1s ease 0.3s;
+    }
+
+    #hud.visible {
+      opacity: 1;
+    }
+
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .glass-pill {
+      pointer-events: auto;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 8px 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 77, 148, 0.24);
+      border-color: rgba(255, 150, 200, 0.55);
+    }
+
+    .icon-btn.active {
+      background: linear-gradient(135deg, rgba(255, 61, 139, 0.85), rgba(185, 28, 112, 0.85));
+      border-color: rgba(255, 190, 220, 0.7);
+      color: #fff;
+    }
+
+    /* Bottom status */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spotlight-card {
+      pointer-events: auto;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 8px 24px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .spotlight-phrase {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 0 16px rgba(255, 77, 148, 0.65);
+    }
+
+    .hint-text {
+      font-size: 0.74rem;
+      color: rgba(255, 215, 232, 0.7);
+      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    }
+
+    @media (max-width: 600px) {
+      .intro-card {
+        padding: 30px 20px;
+      }
+      .hud-top {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Container -->
+  <div id="scene-container"></div>
+
+  <!-- Intro Dedication Screen -->
+  <section id="intro-screen" aria-label="Intro Dedication">
+    <div class="intro-hearts-bg" id="intro-sparks"></div>
+    <div class="intro-card">
+      <div class="intro-emblem" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="#ff5ca2" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+      <div class="intro-subtitle">✨ A Message From the Heart ✨</div>
+      <h1 class="intro-dedication">Dedicated to my soul, my heart, and the light of my eyes, Menna</h1>
+      <p class="intro-desc">
+        Every bloom and every beat in this 3D world was crafted especially for you.
+      </p>
+      <button id="enter-btn" class="enter-btn" type="button">
+        <span>Open Dedication</span>
+        <span aria-hidden="true">🌹</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Main HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="glass-pill">
+        <span class="brand-title">🌹 Dedicated to Menna</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-autorotate" class="icon-btn active" type="button">🔄 Auto-Rotate</button>
+        <button id="btn-sound" class="icon-btn" type="button">🎵 Soft Chimes</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="spotlight-card">
+        <div class="spotlight-phrase" id="spotlight-phrase">I love you, Menna ♥</div>
+      </div>
+      <div class="hint-text">Drag to rotate • Scroll to zoom</div>
+    </div>
+  </div>
+
+  <script>
+    // Romantic phrases for the 3D Rose & Heart particles
+    const PHRASES = [
+      "I love you",
+      "Forever yours",
+      "Menna ♥",
+      "My heart",
+      "My soul",
+      "Light of my eyes",
+      "Always & forever",
+      "أحبك يا منة"
+    ];
+
+    // Intro floating sparks
+    (function createIntroSparks() {
+      const container = document.getElementById('intro-sparks');
+      const symbols = ['❤', '🌹', '✨', '♥'];
+      for (let i = 0; i < 26; i++) {
+        const el = document.createElement('span');
+        el.className = 'floating-spark';
+        el.textContent = symbols[i % symbols.length];
+        el.style.left = (Math.random() * 100) + '%';
+        el.style.fontSize = (12 + Math.random() * 18) + 'px';
+        el.style.animationDuration = (6 + Math.random() * 8) + 's';
+        el.style.animationDelay = (-Math.random() * 10) + 's';
+        container.appendChild(el);
+      }
+    })();
+
+    // Gentle Web Audio ambient chime
+    let audioCtx = null;
+    let isSoundOn = false;
+    let soundTimer = null;
+    const btnSound = document.getElementById('btn-sound');
+
+    function playSoftChord() {
+      if (!audioCtx || !isSoundOn) return;
+      const notes = [261.63, 329.63, 392.0, 493.88, 523.25];
+      const freq = notes[Math.floor(Math.random() * notes.length)];
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.035, audioCtx.currentTime + 0.6);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 3.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 3.3);
+    }
+
+    btnSound.addEventListener('click', () => {
+      isSoundOn = !isSoundOn;
+      btnSound.classList.toggle('active', isSoundOn);
+      if (isSoundOn) {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        playSoftChord();
+        if (soundTimer) clearInterval(soundTimer);
+        soundTimer = setInterval(playSoftChord, 1600);
+      } else {
+        if (soundTimer) {
+          clearInterval(soundTimer);
+          soundTimer = null;
+        }
+      }
+    });
+
+    // Intro transition
+    const introScreen = document.getElementById('intro-screen');
+    const hudEl = document.getElementById('hud');
+    document.getElementById('enter-btn').addEventListener('click', () => {
+      introScreen.classList.add('hidden-intro');
+      hudEl.classList.add('visible');
+    });
+
+    // =========================================================
+    // Three.js 3D Rose <-> 3D Heart Auto-Morphing Sculpture
+    // =========================================================
+    const INSTANCE_COUNT = 22000;
+    const ATLAS_COLS = 2;
+    const ATLAS_ROWS = 4; // 8 slots
+
+    function createPhraseAtlas() {
+      const cellW = 256;
+      const cellH = 96;
+      const canvas = document.createElement('canvas');
+      canvas.width = ATLAS_COLS * cellW;
+      canvas.height = ATLAS_ROWS * cellH;
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i < PHRASES.length; i++) {
+        const col = i % ATLAS_COLS;
+        const row = Math.floor(i / ATLAS_COLS);
+        const cx = col * cellW + cellW * 0.5;
+        const cy = row * cellH + cellH * 0.5;
+        const text = PHRASES[i];
+
+        ctx.font = '700 28px "Inter", "Segoe UI", sans-serif';
+        ctx.shadowColor = 'rgba(255, 160, 210, 0.9)';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, cx, cy, cellW - 20);
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      return texture;
+    }
+
+    // Evaluate implicit 3D heart function: (x^2 + 9/4 z^2 + y^2 - 1)^3 - x^2 y^3 - 9/80 z^2 y^3
+    function heartImplicit(x, y, z) {
+      const a = x * x + 2.25 * z * z + y * y - 1.0;
+      const y3 = y * y * y;
+      return a * a * a - x * x * y3 - 0.1125 * z * z * y3;
+    }
+
+    function generateRoseAndHeart(count) {
+      const rose = new Float32Array(count * 3);
+      const heart = new Float32Array(count * 3);
+
+      // 1. Paul Nylander 3D Rose (overlapping spiraling rose petals)
+      const roseScale = 10.5;
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const u = Math.random(); // radial along petal
+        const theta = -2.0 * Math.PI + Math.random() * 17.0 * Math.PI; // spiral angle
+
+        const phi = (Math.PI / 2.0) * Math.exp(-theta / (8.0 * Math.PI));
+        const modTheta = ((3.6 * theta) % (2.0 * Math.PI) + 2.0 * Math.PI) % (2.0 * Math.PI);
+        const X = 1.0 - 0.5 * Math.pow((1.25 * Math.pow(1.0 - modTheta / Math.PI, 2)) - 0.25, 2);
+        const y = 1.95653 * u * u * Math.pow(1.27689 * u - 1.0, 2) * Math.sin(phi);
+        const r = X * (u * Math.sin(phi) + y * Math.cos(phi));
+
+        rose[i3]     = r * Math.sin(theta) * roseScale;
+        rose[i3 + 1] = X * (u * Math.cos(phi) - y * Math.sin(phi)) * roseScale - 3.6;
+        rose[i3 + 2] = r * Math.cos(theta) * roseScale;
+      }
+
+      // 2. True 3D Volumetric Heart Surface via bisection on implicit equation
+      const heartScale = 8.4;
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        // Random unit direction
+        const cz = 2.0 * Math.random() - 1.0;
+        const ang = Math.random() * Math.PI * 2.0;
+        const s = Math.sqrt(Math.max(0.0, 1.0 - cz * cz));
+        const dx = s * Math.cos(ang);
+        const dy = cz;
+        const dz = s * Math.sin(ang);
+
+        let lo = 0.0;
+        let hi = 1.65;
+        for (let iter = 0; iter < 10; iter++) {
+          const mid = 0.5 * (lo + hi);
+          if (heartImplicit(mid * dx, mid * dy, mid * dz) <= 0.0) {
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        const rad = 0.5 * (lo + hi) * (0.94 + Math.random() * 0.08);
+        heart[i3]     = rad * dx * heartScale;
+        heart[i3 + 1] = rad * dy * heartScale + 0.6;
+        heart[i3 + 2] = rad * dz * heartScale;
+      }
+
+      return { rose, heart };
+    }
+
+    const container = document.getElementById('scene-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 200);
+    let camRadius = 22;
+    let camTheta = 0.45;
+    let camPhi = 1.06;
+    let targetCamRadius = 22;
+    let targetCamTheta = 0.45;
+    let targetCamPhi = 1.06;
+    let autoRotate = true;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    container.appendChild(renderer.domElement);
+
+    const baseGeo = new THREE.PlaneGeometry(0.92, 0.35);
+    const instGeo = new THREE.InstancedBufferGeometry();
+    instGeo.index = baseGeo.index;
+    instGeo.attributes.position = baseGeo.attributes.position;
+    instGeo.attributes.uv = baseGeo.attributes.uv;
+    instGeo.instanceCount = INSTANCE_COUNT;
+
+    const shapes = generateRoseAndHeart(INSTANCE_COUNT);
+    const rosePosAttr = new THREE.InstancedBufferAttribute(shapes.rose, 3);
+    const heartPosAttr = new THREE.InstancedBufferAttribute(shapes.heart, 3);
+    const atlasIndexAttr = new THREE.InstancedBufferAttribute(new Float32Array(INSTANCE_COUNT), 1);
+    const phaseAttr = new THREE.InstancedBufferAttribute(new Float32Array(INSTANCE_COUNT), 1);
+    const colorMixAttr = new THREE.InstancedBufferAttribute(new Float32Array(INSTANCE_COUNT), 1);
+
+    for (let i = 0; i < INSTANCE_COUNT; i++) {
+      atlasIndexAttr.setX(i, i % PHRASES.length);
+      phaseAttr.setX(i, Math.random() * Math.PI * 2);
+      colorMixAttr.setX(i, Math.random());
+    }
+
+    instGeo.setAttribute('aPosRose', rosePosAttr);
+    instGeo.setAttribute('aPosHeart', heartPosAttr);
+    instGeo.setAttribute('aAtlasIdx', atlasIndexAttr);
+    instGeo.setAttribute('aPhase', phaseAttr);
+    instGeo.setAttribute('aColorMix', colorMixAttr);
+
+    const atlasTexture = createPhraseAtlas();
+
+    const uniforms = {
+      uTime: { value: 0 },
+      uMorph: { value: 0.0 }, // 0 = 3D Rose, 1 = 3D Heart
+      uTexture: { value: atlasTexture },
+      uCols: { value: ATLAS_COLS },
+      uRows: { value: ATLAS_ROWS }
+    };
+
+    const wordMaterial = new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute vec3 aPosRose;
+        attribute vec3 aPosHeart;
+        attribute float aAtlasIdx;
+        attribute float aPhase;
+        attribute float aColorMix;
+
+        uniform float uTime;
+        uniform float uMorph;
+        uniform float uCols;
+        uniform float uRows;
+
+        varying vec2 vUv;
+        varying float vAlpha;
+        varying float vColorMix;
+
+        void main() {
+          vec3 basePos = mix(aPosRose, aPosHeart, uMorph);
+          float wave = sin(uTime * 1.1 + aPhase + basePos.x * 0.22) * 0.12;
+          basePos.y += wave;
+
+          vec4 mvPosition = modelViewMatrix * vec4(basePos, 1.0);
+          float scale = 0.65 + 0.32 * sin(aPhase * 3.0);
+          mvPosition.xy += position.xy * scale;
+
+          gl_Position = projectionMatrix * mvPosition;
+
+          float col = mod(aAtlasIdx, uCols);
+          float row = floor(aAtlasIdx / uCols);
+          float cellW = 1.0 / uCols;
+          float cellH = 1.0 / uRows;
+
+          vUv = vec2(
+            col * cellW + uv.x * cellW,
+            1.0 - (row + 1.0) * cellH + uv.y * cellH
+          );
+
+          float dist = length(mvPosition.xyz);
+          vAlpha = clamp(1.15 - dist * 0.018, 0.25, 0.92);
+          vColorMix = aColorMix;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uTexture;
+        varying vec2 vUv;
+        varying float vAlpha;
+        varying float vColorMix;
+
+        void main() {
+          vec4 tex = texture2D(uTexture, vUv);
+          if (tex.a < 0.05) discard;
+
+          vec3 crimsonRose = vec3(1.0, 0.18, 0.48);
+          vec3 pinkSoft = vec3(1.0, 0.65, 0.82);
+          vec3 roseGold = vec3(1.0, 0.88, 0.94);
+
+          vec3 col = mix(crimsonRose, pinkSoft, vColorMix);
+          col = mix(col, roseGold, smoothstep(0.75, 1.0, vColorMix));
+
+          gl_FragColor = vec4(col * tex.rgb, tex.a * vAlpha * 0.85);
+        }
+      `
+    });
+
+    const wordsMesh = new THREE.Mesh(instGeo, wordMaterial);
+    wordsMesh.frustumCulled = false;
+    scene.add(wordsMesh);
+
+    // Subtle background starfield
+    const starCount = 900;
+    const starGeo = new THREE.BufferGeometry();
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 32 + Math.random() * 55;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      starPositions[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+      starPositions[i * 3 + 1] = r * Math.cos(phi);
+      starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xffb3d9,
+      size: 0.18,
+      transparent: true,
+      opacity: 0.55
+    });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    // Center Hero Sprite: "I love you Menna" revealed during deep zoom-in transition
+    function createCenterHeroSprite() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 384;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Soft radial halo behind text
+      const grad = ctx.createRadialGradient(512, 192, 20, 512, 192, 420);
+      grad.addColorStop(0, 'rgba(255, 77, 148, 0.35)');
+      grad.addColorStop(0.6, 'rgba(255, 77, 148, 0.10)');
+      grad.addColorStop(1, 'rgba(255, 77, 148, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 84px "Cormorant Garamond", Georgia, serif';
+      ctx.shadowColor = 'rgba(255, 110, 180, 0.95)';
+      ctx.shadowBlur = 28;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('I love you Menna', 512, 168);
+
+      ctx.font = '600 42px "Inter", sans-serif';
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = '#ff9ec7';
+      ctx.fillText('♥', 512, 258);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.15,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(0, 0, 0);
+      sprite.scale.set(5.5, 2.06, 1);
+      sprite.renderOrder = 999;
+      return sprite;
+    }
+
+    const centerHeroSprite = createCenterHeroSprite();
+    scene.add(centerHeroSprite);
+
+    const btnAutoRotate = document.getElementById('btn-autorotate');
+    btnAutoRotate.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      btnAutoRotate.classList.toggle('active', autoRotate);
+    });
+
+    // Pointer / Touch Orbit & Wheel Zoom
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    container.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      targetCamTheta -= dx * 0.0065;
+      targetCamPhi = Math.max(0.22, Math.min(Math.PI - 0.22, targetCamPhi - dy * 0.0065));
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    container.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      targetCamRadius = Math.max(8, Math.min(48, targetCamRadius + e.deltaY * 0.02));
+    }, { passive: false });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Smooth auto-morph cycle with deep zoom-in during transitions:
+    // 5.0s Rose -> 3.4s morph + deep zoom -> 5.0s Heart -> 3.4s morph + deep zoom
+    const CYCLE_DURATION = 16.8;
+    function getAutoState(t) {
+      const m = t % CYCLE_DURATION;
+      if (m < 5.0) return { morph: 0.0, zoomDive: 0.0 };
+      if (m < 8.4) {
+        const p = (m - 5.0) / 3.4;
+        return {
+          morph: p * p * (3.0 - 2.0 * p),
+          zoomDive: Math.pow(Math.sin(Math.PI * p), 1.35)
+        };
+      }
+      if (m < 13.4) return { morph: 1.0, zoomDive: 0.0 };
+      const p = (m - 13.4) / 3.4;
+      return {
+        morph: 1.0 - (p * p * (3.0 - 2.0 * p)),
+        zoomDive: Math.pow(Math.sin(Math.PI * p), 1.35)
+      };
+    }
+
+    // Animation loop
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) * 0.001, 0.05);
+      lastTime = now;
+
+      uniforms.uTime.value += dt;
+      const state = getAutoState(uniforms.uTime.value);
+      uniforms.uMorph.value = state.morph;
+
+      if (autoRotate && !isDragging) {
+        targetCamTheta += dt * 0.16;
+      }
+
+      // Deep zoom inside the sculpture onto "I love you Menna" during switch
+      const diveRadius = targetCamRadius * (1.0 - state.zoomDive) + 4.4 * state.zoomDive;
+      const heroScale = 4.2 + state.zoomDive * 2.8;
+      centerHeroSprite.scale.set(heroScale, heroScale * 0.375, 1);
+      centerHeroSprite.material.opacity = 0.08 + state.zoomDive * 0.92;
+
+      camTheta += (targetCamTheta - camTheta) * 0.08;
+      camPhi += (targetCamPhi - camPhi) * 0.08;
+      camRadius += (diveRadius - camRadius) * 0.10;
+
+      camera.position.x = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+      camera.position.y = camRadius * Math.cos(camPhi);
+      camera.position.z = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
